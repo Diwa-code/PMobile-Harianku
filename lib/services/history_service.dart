@@ -1,5 +1,7 @@
 import '../models/transaction_model.dart';
 
+enum FilterTipe { semua, pemasukan, pengeluaran }
+
 // Transaksi dalam satu hari beserta total bersihnya (pemasukan - pengeluaran)
 class KelompokHari {
   const KelompokHari({
@@ -69,5 +71,33 @@ class HistoryService {
     if (selisih == 0) return 'Hari Ini • $teks';
     if (selisih == 1) return 'Kemarin • $teks';
     return '$teks • ${_namaHari[tanggal.weekday - 1]}';
+  }
+
+  // Saring transaksi berdasarkan tipe dan kata kunci. Urutan daftar dipertahankan.
+  // Kata kunci dicocokkan (tanpa membedakan huruf besar/kecil) dengan judul,
+  // catatan, dan nama kategori. Kalau kata kunci berupa angka (boleh memakai
+  // "Rp", titik, atau koma), nominal juga dicocokkan.
+  static List<TransactionModel> filter(
+    List<TransactionModel> daftar, {
+    FilterTipe tipe = FilterTipe.semua,
+    String kataKunci = '',
+    Map<String, String> namaKategori = const {},
+  }) {
+    final q = kataKunci.trim().toLowerCase();
+    final tanpaRp = q.replaceAll('rp', '');
+    final digit = tanpaRp.replaceAll(RegExp(r'[^0-9]'), '');
+    final cariNominal =
+        digit.isNotEmpty && RegExp(r'^[\d.,\s]+$').hasMatch(tanpaRp);
+
+    return daftar.where((t) {
+      if (tipe == FilterTipe.pemasukan && t.type != 'income') return false;
+      if (tipe == FilterTipe.pengeluaran && t.type != 'expense') return false;
+      if (q.isEmpty) return true;
+
+      final teks = [t.title, t.note ?? '', namaKategori[t.categoryId] ?? ''];
+      if (teks.any((s) => s.toLowerCase().contains(q))) return true;
+
+      return cariNominal && t.amount.round().toString().contains(digit);
+    }).toList();
   }
 }
