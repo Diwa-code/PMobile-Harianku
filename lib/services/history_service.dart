@@ -15,6 +15,30 @@ class KelompokHari {
   final double total;
 }
 
+// Ringkasan satu bulan untuk kartu di bagian atas Riwayat
+class RingkasanBulan {
+  const RingkasanBulan({
+    required this.bulan,
+    required this.tahun,
+    required this.pemasukan,
+    required this.pengeluaran,
+  });
+
+  final int bulan;
+  final int tahun;
+  final double pemasukan;
+  final double pengeluaran;
+
+  // Selisih = pemasukan - pengeluaran
+  double get selisih => pemasukan - pengeluaran;
+
+  // Selisih dibanding pemasukan, dalam persen. Tanpa pemasukan hasilnya 0.
+  double get persen => pemasukan == 0 ? 0 : selisih / pemasukan * 100;
+
+  // Surplus kalau selisih tidak negatif, defisit kalau negatif
+  bool get surplus => selisih >= 0;
+}
+
 class HistoryService {
   static const _namaBulan = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -99,5 +123,38 @@ class HistoryService {
 
       return cariNominal && t.amount.round().toString().contains(digit);
     }).toList();
+  }
+
+  // Ringkasan transaksi pada bulan dan tahun yang sama dengan [acuan].
+  static RingkasanBulan ringkasanBulan(
+    List<TransactionModel> daftar,
+    DateTime acuan,
+  ) {
+    var pemasukan = 0.0;
+    var pengeluaran = 0.0;
+
+    for (final t in daftar) {
+      final waktu = DateTime.tryParse(t.date);
+      if (waktu == null) continue;
+      if (waktu.year != acuan.year || waktu.month != acuan.month) continue;
+
+      if (t.type == 'income') {
+        pemasukan += t.amount;
+      } else if (t.type == 'expense') {
+        pengeluaran += t.amount;
+      }
+    }
+
+    return RingkasanBulan(
+      bulan: acuan.month,
+      tahun: acuan.year,
+      pemasukan: pemasukan,
+      pengeluaran: pengeluaran,
+    );
+  }
+
+  // Contoh: "Mei 2026"
+  static String labelBulan(int bulan, int tahun) {
+    return '${_namaBulan[bulan - 1]} $tahun';
   }
 }
