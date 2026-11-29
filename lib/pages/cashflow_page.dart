@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 import 'package:pmobile_harianku/services/cashflow_service.dart';
@@ -31,6 +32,7 @@ class _CashflowPageState extends State<CashflowPage> {
       appBar: const HariankuAppBar.simple(
         title: 'Harianku',
         subtitle: 'Analisis Arus Kas',
+        actions: [SignOutAction()],
       ),
       body: provider.isLoading
           ? const Center(child: CircularProgressIndicator())

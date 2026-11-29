@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 
 import '../models/budget_model.dart';
 import '../models/category_model.dart';
@@ -92,6 +93,7 @@ class BudgetPage extends StatelessWidget {
             ),
           ],
         ),
+        actions: const [SignOutAction()],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, color: _borderColor),
@@ -250,14 +252,16 @@ class BudgetPage extends StatelessWidget {
     final totalBudget = provider.totalBudget;
     final totalSpent = provider.totalSpent;
     final totalRemaining = provider.totalRemaining;
-    final usedPct =
-        totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0.0;
+    final usedPct = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0.0;
     final availPct = (100 - usedPct).clamp(0.0, 100.0);
 
     final now = DateTime.now();
-    final daysInMonth =
-        DateUtils.getDaysInMonth(provider.selectedYear, provider.selectedMonth);
-    final remainingDays = (provider.selectedYear == now.year &&
+    final daysInMonth = DateUtils.getDaysInMonth(
+      provider.selectedYear,
+      provider.selectedMonth,
+    );
+    final remainingDays =
+        (provider.selectedYear == now.year &&
             provider.selectedMonth == now.month)
         ? (daysInMonth - now.day).clamp(1, daysInMonth)
         : daysInMonth;
@@ -300,11 +304,7 @@ class BudgetPage extends StatelessWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.circle,
-                      size: 7,
-                      color: Color(0xFF69DCA1),
-                    ),
+                    Icon(Icons.circle, size: 7, color: Color(0xFF69DCA1)),
                     SizedBox(width: 5),
                     Text(
                       'Aktif',
@@ -536,10 +536,7 @@ class BudgetPage extends StatelessWidget {
           const Text(
             'Tambahkan batas pengeluaran per kategori agar keuangan lebih terkontrol.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: _neutralSecondary,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: _neutralSecondary, fontSize: 13),
           ),
         ],
       ),
@@ -703,8 +700,9 @@ class BudgetPage extends StatelessWidget {
     FinanceProvider provider,
   ) async {
     final expenseCategories = provider.getCategoriesByType('expense');
-    final existingCategoryIds =
-        provider.budgetProgressList.map((b) => b.category.id).toSet();
+    final existingCategoryIds = provider.budgetProgressList
+        .map((b) => b.category.id)
+        .toSet();
     final availableCategories = expenseCategories
         .where((c) => !existingCategoryIds.contains(c.id))
         .toList();
@@ -728,8 +726,7 @@ class BudgetPage extends StatelessWidget {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final parsed =
-                CurrencyFormatter.parseRupiah(amountController.text);
+            final parsed = CurrencyFormatter.parseRupiah(amountController.text);
             return AlertDialog(
               title: const Text('Tambah Budget'),
               content: Column(
@@ -743,10 +740,8 @@ class BudgetPage extends StatelessWidget {
                     ),
                     items: availableCategories
                         .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(c.name),
-                          ),
+                          (c) =>
+                              DropdownMenuItem(value: c, child: Text(c.name)),
                         )
                         .toList(),
                     onChanged: (value) {
@@ -792,7 +787,7 @@ class BudgetPage extends StatelessWidget {
                                 ok
                                     ? 'Budget berhasil ditambahkan.'
                                     : (provider.errorMessage ??
-                                        'Gagal menambahkan budget.'),
+                                          'Gagal menambahkan budget.'),
                               ),
                             ),
                           );
@@ -822,8 +817,7 @@ class BudgetPage extends StatelessWidget {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final parsed =
-                CurrencyFormatter.parseRupiah(amountController.text);
+            final parsed = CurrencyFormatter.parseRupiah(amountController.text);
             return AlertDialog(
               title: Text('Edit Budget ${item.category.name}'),
               content: TextField(
@@ -858,7 +852,7 @@ class BudgetPage extends StatelessWidget {
                                 ok
                                     ? 'Budget berhasil diperbarui.'
                                     : (provider.errorMessage ??
-                                        'Gagal memperbarui budget.'),
+                                          'Gagal memperbarui budget.'),
                               ),
                             ),
                           );

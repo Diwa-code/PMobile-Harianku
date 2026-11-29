@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 
@@ -14,6 +15,7 @@ class HistoryPage extends StatelessWidget {
       appBar: const HariankuAppBar.simple(
         title: 'Harianku',
         subtitle: 'Riwayat Transaksi',
+        actions: [SignOutAction()],
       ),
       body: provider.isLoading
           ? const Center(child: CircularProgressIndicator())

@@ -4,12 +4,19 @@ import '../models/budget_model.dart';
 import '../models/category_model.dart';
 import '../models/transaction_model.dart';
 import '../services/database_helper.dart';
+import '../services/supabase_service.dart';
 
 class FinanceProvider extends ChangeNotifier {
-  final DatabaseHelper _dbHelper;
+  final DatabaseHelper? _dbHelper;
+  final SupabaseService? _supabaseService;
 
-  FinanceProvider({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  FinanceProvider({DatabaseHelper? dbHelper, SupabaseService? supabaseService})
+    : _dbHelper =
+          dbHelper ??
+          (supabaseService == null ? DatabaseHelper.instance : null),
+      _supabaseService = supabaseService;
+
+  DatabaseHelper get _localDatabase => _dbHelper ?? DatabaseHelper.instance;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -35,14 +42,12 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   double get totalBudget => _budgetProgressList.fold(
-        0.0,
-        (sum, item) => sum + item.budget.limitAmount,
-      );
+    0.0,
+    (sum, item) => sum + item.budget.limitAmount,
+  );
 
-  double get totalSpent => _budgetProgressList.fold(
-        0.0,
-        (sum, item) => sum + item.spentAmount,
-      );
+  double get totalSpent =>
+      _budgetProgressList.fold(0.0, (sum, item) => sum + item.spentAmount);
 
   double get totalRemaining => totalBudget - totalSpent;
 
@@ -57,8 +62,10 @@ class FinanceProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _categories = await _dbHelper.getCategories();
-      _transactions = await _dbHelper.getTransactions();
+      _categories = await _localDatabase.getCategories();
+      _transactions = _supabaseService == null
+          ? await _localDatabase.getTransactions()
+          : await _supabaseService.getTransactions();
       await _loadBudgetsInternal();
     } catch (e) {
       _errorMessage = 'Gagal memuat data: $e';
@@ -70,7 +77,7 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> fetchCategories() async {
     try {
-      _categories = await _dbHelper.getCategories();
+      _categories = await _localDatabase.getCategories();
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Gagal memuat kategori: $e';
@@ -80,7 +87,9 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> fetchTransactions() async {
     try {
-      _transactions = await _dbHelper.getTransactions();
+      _transactions = _supabaseService == null
+          ? await _localDatabase.getTransactions()
+          : await _supabaseService.getTransactions();
       await _loadBudgetsInternal();
       notifyListeners();
     } catch (e) {
@@ -114,8 +123,13 @@ class FinanceProvider extends ChangeNotifier {
         createdAt: now.toIso8601String(),
       );
 
-      await _dbHelper.insertTransaction(transaction);
-      _transactions = await _dbHelper.getTransactions();
+      if (_supabaseService == null) {
+        await _localDatabase.insertTransaction(transaction);
+        _transactions = await _localDatabase.getTransactions();
+      } else {
+        await _supabaseService.insertTransaction(transaction);
+        _transactions = await _supabaseService.getTransactions();
+      }
       await _loadBudgetsInternal();
       notifyListeners();
       return true;
@@ -129,8 +143,13 @@ class FinanceProvider extends ChangeNotifier {
   Future<bool> updateTransaction(TransactionModel transaction) async {
     _errorMessage = null;
     try {
-      await _dbHelper.updateTransaction(transaction);
-      _transactions = await _dbHelper.getTransactions();
+      if (_supabaseService == null) {
+        await _localDatabase.updateTransaction(transaction);
+        _transactions = await _localDatabase.getTransactions();
+      } else {
+        await _supabaseService.updateTransaction(transaction);
+        _transactions = await _supabaseService.getTransactions();
+      }
       await _loadBudgetsInternal();
       notifyListeners();
       return true;
@@ -144,8 +163,13 @@ class FinanceProvider extends ChangeNotifier {
   Future<bool> deleteTransaction(String id) async {
     _errorMessage = null;
     try {
-      await _dbHelper.deleteTransaction(id);
-      _transactions = await _dbHelper.getTransactions();
+      if (_supabaseService == null) {
+        await _localDatabase.deleteTransaction(id);
+        _transactions = await _localDatabase.getTransactions();
+      } else {
+        await _supabaseService.deleteTransaction(id);
+        _transactions = await _supabaseService.getTransactions();
+      }
       await _loadBudgetsInternal();
       notifyListeners();
       return true;
@@ -190,10 +214,14 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> _loadBudgetsInternal() async {
     if (_categories.isEmpty) {
-      _categories = await _dbHelper.getCategories();
+      _categories = await _localDatabase.getCategories();
     }
-    final budgets =
-        await _dbHelper.getBudgetsByPeriod(_selectedMonth, _selectedYear);
+    final budgets = _supabaseService == null
+        ? await _localDatabase.getBudgetsByPeriod(_selectedMonth, _selectedYear)
+        : await _supabaseService.getBudgetsByPeriod(
+            _selectedMonth,
+            _selectedYear,
+          );
     final categoryMap = {for (final c in _categories) c.id: c};
 
     final progressList = <BudgetProgress>[];
@@ -201,18 +229,20 @@ class FinanceProvider extends ChangeNotifier {
       final category = categoryMap[budget.categoryId];
       if (category == null) continue;
 
-      final spent = await _dbHelper.getSpentAmountByCategory(
-        budget.categoryId,
-        _selectedMonth,
-        _selectedYear,
-      );
+      final spent = _supabaseService == null
+          ? await _localDatabase.getSpentAmountByCategory(
+              budget.categoryId,
+              _selectedMonth,
+              _selectedYear,
+            )
+          : _spentAmountByCategory(
+              budget.categoryId,
+              _selectedMonth,
+              _selectedYear,
+            );
 
       progressList.add(
-        BudgetProgress(
-          budget: budget,
-          category: category,
-          spentAmount: spent,
-        ),
+        BudgetProgress(budget: budget, category: category, spentAmount: spent),
       );
     }
 
@@ -225,11 +255,17 @@ class FinanceProvider extends ChangeNotifier {
   }) async {
     _errorMessage = null;
     try {
-      final exists = await _dbHelper.budgetExists(
-        categoryId,
-        _selectedMonth,
-        _selectedYear,
-      );
+      final exists = _supabaseService == null
+          ? await _localDatabase.budgetExists(
+              categoryId,
+              _selectedMonth,
+              _selectedYear,
+            )
+          : await _supabaseService.budgetExists(
+              categoryId,
+              _selectedMonth,
+              _selectedYear,
+            );
       if (exists) {
         _errorMessage =
             'Budget untuk kategori ini pada periode tersebut sudah ada.';
@@ -245,7 +281,11 @@ class FinanceProvider extends ChangeNotifier {
         year: _selectedYear,
       );
 
-      await _dbHelper.insertBudget(budget);
+      if (_supabaseService == null) {
+        await _localDatabase.insertBudget(budget);
+      } else {
+        await _supabaseService.insertBudget(budget);
+      }
       await _loadBudgetsInternal();
       notifyListeners();
       return true;
@@ -260,7 +300,11 @@ class FinanceProvider extends ChangeNotifier {
     _errorMessage = null;
     try {
       final updated = budget.copyWith(limitAmount: newLimitAmount);
-      await _dbHelper.updateBudget(updated);
+      if (_supabaseService == null) {
+        await _localDatabase.updateBudget(updated);
+      } else {
+        await _supabaseService.updateBudget(updated);
+      }
       await _loadBudgetsInternal();
       notifyListeners();
       return true;
@@ -274,7 +318,11 @@ class FinanceProvider extends ChangeNotifier {
   Future<bool> deleteBudget(String id) async {
     _errorMessage = null;
     try {
-      await _dbHelper.deleteBudget(id);
+      if (_supabaseService == null) {
+        await _localDatabase.deleteBudget(id);
+      } else {
+        await _supabaseService.deleteBudget(id);
+      }
       await _loadBudgetsInternal();
       notifyListeners();
       return true;
@@ -283,5 +331,19 @@ class FinanceProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  double _spentAmountByCategory(String categoryId, int month, int year) {
+    return _transactions.fold(0.0, (total, transaction) {
+      final date = DateTime.tryParse(transaction.date);
+      if (date == null ||
+          date.year != year ||
+          date.month != month ||
+          transaction.categoryId != categoryId ||
+          transaction.type != 'expense') {
+        return total;
+      }
+      return total + transaction.amount;
+    });
   }
 }

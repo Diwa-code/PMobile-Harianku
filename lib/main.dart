@@ -1,34 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:pmobile_harianku/auth/supabase_auth_gate.dart';
 import 'package:pmobile_harianku/component/navigation/navigation.dart';
+import 'package:pmobile_harianku/config/supabase_config.dart';
 import 'package:pmobile_harianku/pages/add_transaction_page.dart';
 import 'package:pmobile_harianku/pages/budget_page.dart';
 import 'package:pmobile_harianku/pages/cashflow_page.dart';
 import 'package:pmobile_harianku/pages/history_page.dart';
+import 'package:pmobile_harianku/pages/supabase_setup_page.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
+import 'package:pmobile_harianku/services/supabase_service.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  var supabaseReady = false;
+  if (SupabaseConfig.isConfigured) {
+    try {
+      await Supabase.initialize(
+        url: SupabaseConfig.url,
+        publishableKey: SupabaseConfig.publishableKey,
+      );
+      supabaseReady = true;
+    } catch (_) {
+      // Keep the app usable enough to show setup guidance without logging keys.
+    }
+  }
+
+  runApp(MyApp(supabaseReady: supabaseReady));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({this.supabaseReady = false, super.key});
+
+  final bool supabaseReady;
 
   static const _primary = Color(0xFF253B80);
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => FinanceProvider()..loadInitialData(),
-      child: MaterialApp(
-        title: 'Harianku',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: _primary),
-          scaffoldBackgroundColor: const Color(0xFFF8F9FC),
-          useMaterial3: true,
-        ),
-        home: const _NavigationHost(),
+    return MaterialApp(
+      title: 'Harianku',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: _primary),
+        scaffoldBackgroundColor: const Color(0xFFF8F9FC),
+        useMaterial3: true,
       ),
+      home: !SupabaseConfig.isConfigured || !supabaseReady
+          ? SupabaseSetupPage(initializationFailed: SupabaseConfig.isConfigured)
+          : SupabaseAuthGate(
+              authenticatedBuilder: (user) =>
+                  _AuthenticatedApp(userId: user.id),
+            ),
+    );
+  }
+}
+
+class _AuthenticatedApp extends StatelessWidget {
+  const _AuthenticatedApp({required this.userId});
+
+  final String userId;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      key: ValueKey(userId),
+      create: (_) => FinanceProvider(
+        supabaseService: SupabaseService(Supabase.instance.client),
+      )..loadInitialData(),
+      child: const _NavigationHost(),
     );
   }
 }
@@ -41,7 +82,7 @@ class _NavigationHost extends StatefulWidget {
 }
 
 class _NavigationHostState extends State<_NavigationHost> {
-  HariankuDestination _selectedDestination = HariankuDestination.beranda;
+  HariankuDestination _selectedDestination = HariankuDestination.riwayat;
 
   @override
   Widget build(BuildContext context) {
@@ -60,11 +101,9 @@ class _NavigationHostState extends State<_NavigationHost> {
           });
         },
         onAddTransaction: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const AddTransactionPage(),
-            ),
-          );
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const AddTransactionPage()));
         },
       ),
     );
