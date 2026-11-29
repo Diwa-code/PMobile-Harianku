@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/navigation/navigation.dart';
 import 'package:pmobile_harianku/pages/add_transaction_page.dart';
 import 'package:pmobile_harianku/pages/budget_page.dart';
+import 'package:pmobile_harianku/pages/cashflow_page.dart';
+import 'package:pmobile_harianku/pages/history_page.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 
 void main() {
@@ -44,9 +46,12 @@ class _NavigationHostState extends State<_NavigationHost> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _selectedDestination == HariankuDestination.budget
-          ? const BudgetPage()
-          : const SizedBox.expand(),
+      body: switch (_selectedDestination) {
+        HariankuDestination.riwayat => const HistoryPage(),
+        HariankuDestination.cashflow => const CashflowPage(),
+        HariankuDestination.budget => const BudgetPage(),
+        HariankuDestination.beranda => const SizedBox.expand(),
+      },
       bottomNavigationBar: HariankuBottomNavigationBar(
         selectedDestination: _selectedDestination,
         onDestinationSelected: (destination) {
