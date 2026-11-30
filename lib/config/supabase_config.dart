@@ -12,6 +12,8 @@ class SupabaseConfig {
     'SUPABASE_PUBLISHABLE_KEY',
   );
 
+  static const authRedirectUri = 'com.pmobile.harianku://auth-callback';
+
   static bool get isConfigured =>
       publishableKey.trim().isNotEmpty &&
       publishableKey != 'YOUR_SUPABASE_PUBLISHABLE_KEY';

@@ -14,3 +14,7 @@ enabled = true
 
 [db.seed]
 enabled = false
+
+[auth]
+site_url = "com.pmobile.harianku://auth-callback"
+additional_redirect_urls = ["com.pmobile.harianku://auth-callback"]

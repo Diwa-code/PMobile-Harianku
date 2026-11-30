@@ -1,6 +1,100 @@
 import 'package:flutter/material.dart';
 
 class CategoryModel {
+  static const defaults = <CategoryModel>[
+    CategoryModel(
+      id: 'cat_exp_food',
+      name: 'Makan',
+      iconName: 'restaurant',
+      colorHex: '#E45B64',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_transport',
+      name: 'Transport',
+      iconName: 'directions_car',
+      colorHex: '#253B80',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_shopping',
+      name: 'Belanja',
+      iconName: 'shopping_bag',
+      colorHex: '#F59E0B',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_bills',
+      name: 'Tagihan',
+      iconName: 'receipt_long',
+      colorHex: '#6366F1',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_entertainment',
+      name: 'Hiburan',
+      iconName: 'movie',
+      colorHex: '#EC4899',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_health',
+      name: 'Kesehatan',
+      iconName: 'local_hospital',
+      colorHex: '#10B981',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_education',
+      name: 'Pendidikan',
+      iconName: 'school',
+      colorHex: '#0EA5E9',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_exp_other',
+      name: 'Lainnya',
+      iconName: 'more_horiz',
+      colorHex: '#8A90A0',
+      type: 'expense',
+    ),
+    CategoryModel(
+      id: 'cat_inc_salary',
+      name: 'Gaji',
+      iconName: 'payments',
+      colorHex: '#22A06B',
+      type: 'income',
+    ),
+    CategoryModel(
+      id: 'cat_inc_freelance',
+      name: 'Freelance',
+      iconName: 'work',
+      colorHex: '#253B80',
+      type: 'income',
+    ),
+    CategoryModel(
+      id: 'cat_inc_invest',
+      name: 'Investasi',
+      iconName: 'trending_up',
+      colorHex: '#10B981',
+      type: 'income',
+    ),
+    CategoryModel(
+      id: 'cat_inc_gift',
+      name: 'Hadiah',
+      iconName: 'card_giftcard',
+      colorHex: '#F59E0B',
+      type: 'income',
+    ),
+    CategoryModel(
+      id: 'cat_inc_other',
+      name: 'Lainnya',
+      iconName: 'more_horiz',
+      colorHex: '#8A90A0',
+      type: 'income',
+    ),
+  ];
+
   final String id;
   final String name;
   final String iconName;

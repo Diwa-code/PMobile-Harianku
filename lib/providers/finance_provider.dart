@@ -62,7 +62,9 @@ class FinanceProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _categories = await _localDatabase.getCategories();
+      _categories = _supabaseService == null
+          ? await _localDatabase.getCategories()
+          : CategoryModel.defaults;
       _transactions = _supabaseService == null
           ? await _localDatabase.getTransactions()
           : await _supabaseService.getTransactions();
@@ -77,7 +79,9 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> fetchCategories() async {
     try {
-      _categories = await _localDatabase.getCategories();
+      _categories = _supabaseService == null
+          ? await _localDatabase.getCategories()
+          : CategoryModel.defaults;
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Gagal memuat kategori: $e';
@@ -214,7 +218,9 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> _loadBudgetsInternal() async {
     if (_categories.isEmpty) {
-      _categories = await _localDatabase.getCategories();
+      _categories = _supabaseService == null
+          ? await _localDatabase.getCategories()
+          : CategoryModel.defaults;
     }
     final budgets = _supabaseService == null
         ? await _localDatabase.getBudgetsByPeriod(_selectedMonth, _selectedYear)

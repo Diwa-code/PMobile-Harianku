@@ -101,9 +101,17 @@ class _NavigationHostState extends State<_NavigationHost> {
           });
         },
         onAddTransaction: () {
+          final financeProvider = context.read<FinanceProvider>();
           Navigator.of(
             context,
-          ).push(MaterialPageRoute(builder: (_) => const AddTransactionPage()));
+          ).push(
+            MaterialPageRoute(
+              builder: (_) => ChangeNotifierProvider.value(
+                value: financeProvider,
+                child: const AddTransactionPage(),
+              ),
+            ),
+          );
         },
       ),
     );
