@@ -26,6 +26,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   String? _selectedCategoryId;
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
+  bool _hasInitializedCategory = false;
 
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
@@ -39,6 +40,20 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasInitializedCategory) return;
+
+    final categories = context
+        .read<FinanceProvider>()
+        .getCategoriesByType(_selectedType);
+    if (categories.isNotEmpty) {
+      _selectedCategoryId = categories.first.id;
+      _hasInitializedCategory = true;
+    }
+  }
+
   double get _parsedAmount =>
       CurrencyFormatter.parseRupiah(_amountController.text);
 
@@ -47,9 +62,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
   void _onTypeChanged(String newType) {
     if (_selectedType == newType) return;
+    final categories = context
+        .read<FinanceProvider>()
+        .getCategoriesByType(newType);
     setState(() {
       _selectedType = newType;
-      _selectedCategoryId = null;
+      _selectedCategoryId = categories.isEmpty ? null : categories.first.id;
     });
   }
 
@@ -84,7 +102,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       _amountController.clear();
       _titleController.clear();
       _noteController.clear();
-      _selectedCategoryId = null;
       _selectedDate = DateTime.now();
     });
   }
@@ -559,10 +576,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: categories.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
+              crossAxisCount: 3,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.85,
+              childAspectRatio: 1.05,
             ),
             itemBuilder: (context, index) {
               final category = categories[index];
