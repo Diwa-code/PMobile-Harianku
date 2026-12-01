@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/cashflow/arus_kas_card.dart';
 import 'package:pmobile_harianku/component/cashflow/periode_selector.dart';
+import 'package:pmobile_harianku/component/cashflow/tren_chart.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 import 'package:pmobile_harianku/services/cashflow_service.dart';
@@ -37,6 +38,18 @@ class _CashflowPageState extends State<CashflowPage> {
     return !awal.isAfter(DateTime.now());
   }
 
+  String get _judulTren => switch (_periode) {
+        PeriodeCashflow.mingguan => 'Tren Harian',
+        PeriodeCashflow.bulanan => 'Tren Mingguan',
+        PeriodeCashflow.tahunan => 'Tren Bulanan',
+      };
+
+  String get _satuanTren => switch (_periode) {
+        PeriodeCashflow.mingguan => 'hari',
+        PeriodeCashflow.bulanan => 'pekan',
+        PeriodeCashflow.tahunan => 'bulan',
+      };
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
@@ -45,6 +58,7 @@ class _CashflowPageState extends State<CashflowPage> {
       _periode,
       _acuan,
     );
+    final label = CashflowService.labelPeriode(_periode, _acuan);
 
     return Scaffold(
       appBar: const HariankuAppBar.simple(
@@ -60,7 +74,7 @@ class _CashflowPageState extends State<CashflowPage> {
                 PeriodeSelector(terpilih: _periode, onChanged: _gantiPeriode),
                 const SizedBox(height: 12),
                 PeriodeNavigator(
-                  label: CashflowService.labelPeriode(_periode, _acuan),
+                  label: label,
                   onSebelumnya: () => _geser(-1),
                   onBerikutnya: _bisaMaju ? () => _geser(1) : null,
                 ),
@@ -68,6 +82,16 @@ class _CashflowPageState extends State<CashflowPage> {
                 ArusKasCard(
                   saldo: CashflowService.saldo(data),
                   margin: CashflowService.marginPersen(data),
+                ),
+                const SizedBox(height: 12),
+                TrenChart(
+                  judul: _judulTren,
+                  subjudul: 'Perbandingan per $_satuanTren di $label',
+                  titik: CashflowService.tren(
+                    provider.transactions,
+                    _periode,
+                    _acuan,
+                  ),
                 ),
               ],
             ),
