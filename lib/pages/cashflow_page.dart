@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
+import 'package:pmobile_harianku/component/cashflow/arus_kas_card.dart';
 import 'package:pmobile_harianku/component/cashflow/periode_selector.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 import 'package:pmobile_harianku/services/cashflow_service.dart';
-import 'package:pmobile_harianku/utils/currency_formatter.dart';
 
 class CashflowPage extends StatefulWidget {
   const CashflowPage({super.key});
@@ -64,15 +64,10 @@ class _CashflowPageState extends State<CashflowPage> {
                   onSebelumnya: () => _geser(-1),
                   onBerikutnya: _bisaMaju ? () => _geser(1) : null,
                 ),
-                const SizedBox(height: 20),
-                const Text('Arus Kas Bersih (Net)'),
-                const SizedBox(height: 8),
-                Text(
-                  CurrencyFormatter.formatRupiah(CashflowService.saldo(data)),
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                  ),
+                const SizedBox(height: 12),
+                ArusKasCard(
+                  saldo: CashflowService.saldo(data),
+                  margin: CashflowService.marginPersen(data),
                 ),
               ],
             ),
