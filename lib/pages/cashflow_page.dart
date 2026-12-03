@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/cashflow/arus_kas_card.dart';
 import 'package:pmobile_harianku/component/cashflow/periode_selector.dart';
+import 'package:pmobile_harianku/component/cashflow/ringkasan_arus_cards.dart';
 import 'package:pmobile_harianku/component/cashflow/tren_chart.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
@@ -50,6 +51,12 @@ class _CashflowPageState extends State<CashflowPage> {
         PeriodeCashflow.tahunan => 'bulan',
       };
 
+  String get _pembanding => switch (_periode) {
+        PeriodeCashflow.mingguan => 'mgg lalu',
+        PeriodeCashflow.bulanan => 'bln lalu',
+        PeriodeCashflow.tahunan => 'thn lalu',
+      };
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
@@ -58,7 +65,15 @@ class _CashflowPageState extends State<CashflowPage> {
       _periode,
       _acuan,
     );
+    final sebelumnya = CashflowService.filterPeriode(
+      provider.transactions,
+      _periode,
+      CashflowService.geserPeriode(_periode, _acuan, -1),
+    );
     final label = CashflowService.labelPeriode(_periode, _acuan);
+
+    final pemasukan = CashflowService.totalPemasukan(data);
+    final pengeluaran = CashflowService.totalPengeluaran(data);
 
     return Scaffold(
       appBar: const HariankuAppBar.simple(
@@ -82,6 +97,20 @@ class _CashflowPageState extends State<CashflowPage> {
                 ArusKasCard(
                   saldo: CashflowService.saldo(data),
                   margin: CashflowService.marginPersen(data),
+                ),
+                const SizedBox(height: 12),
+                RingkasanArusCards(
+                  pemasukan: pemasukan,
+                  pengeluaran: pengeluaran,
+                  perubahanPemasukan: CashflowService.perubahanPersen(
+                    CashflowService.totalPemasukan(sebelumnya),
+                    pemasukan,
+                  ),
+                  perubahanPengeluaran: CashflowService.perubahanPersen(
+                    CashflowService.totalPengeluaran(sebelumnya),
+                    pengeluaran,
+                  ),
+                  pembanding: _pembanding,
                 ),
                 const SizedBox(height: 12),
                 TrenChart(
