@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
+import 'package:pmobile_harianku/component/history/daftar_transaksi.dart';
 import 'package:pmobile_harianku/component/history/riwayat_filter_bar.dart';
 import 'package:pmobile_harianku/component/history/ringkasan_bulan_card.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
@@ -22,17 +23,24 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
 
-    final namaKategori = {for (final c in provider.categories) c.id: c.name};
+    final kategori = {for (final c in provider.categories) c.id: c};
+    final namaKategori = {
+      for (final c in provider.categories) c.id: c.name,
+    };
+
     final hasil = HistoryService.filter(
       provider.transactions,
       tipe: _tipe,
       kataKunci: _kataKunci,
       namaKategori: namaKategori,
     );
+    final kelompok = HistoryService.kelompokPerTanggal(hasil);
+    final sekarang = DateTime.now();
     final ringkasan = HistoryService.ringkasanBulan(
       provider.transactions,
-      DateTime.now(),
+      sekarang,
     );
+    final adaFilter = _tipe != FilterTipe.semua || _kataKunci.trim().isNotEmpty;
 
     return Scaffold(
       appBar: const HariankuAppBar.simple(
@@ -56,14 +64,17 @@ class _HistoryPageState extends State<HistoryPage> {
                 const SizedBox(height: 12),
                 RingkasanBulanCard(ringkasan: ringkasan),
                 const SizedBox(height: 16),
-                // Sementara: daftar per tanggal dibuat di langkah berikutnya
-                Text(
-                  '${hasil.length} transaksi ditemukan',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF8A90A0),
-                  ),
-                ),
+                if (kelompok.isEmpty)
+                  RiwayatKosong(adaFilter: adaFilter)
+                else
+                  for (final k in kelompok) ...[
+                    KelompokHariSection(
+                      kelompok: k,
+                      kategori: kategori,
+                      sekarang: sekarang,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
               ],
             ),
     );
