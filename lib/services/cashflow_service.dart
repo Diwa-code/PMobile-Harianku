@@ -202,4 +202,36 @@ class CashflowService {
     hasil.sort((a, b) => b.total.compareTo(a.total));
     return hasil;
   }
+    static const _bulanPanjang = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+  static const _bulanPendek = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
+
+  // Teks periode untuk navigasi, contoh: "Mei 2026", "23 – 29 Nov 2026", "2026".
+  static String labelPeriode(PeriodeCashflow periode, DateTime acuan) {
+    switch (periode) {
+      case PeriodeCashflow.bulanan:
+        return '${_bulanPanjang[acuan.month - 1]} ${acuan.year}';
+      case PeriodeCashflow.tahunan:
+        return '${acuan.year}';
+      case PeriodeCashflow.mingguan:
+        final (awal, batas) = rentangPeriode(periode, acuan);
+        final akhir = DateTime(batas.year, batas.month, batas.day - 1);
+        final bulanAwal = _bulanPendek[awal.month - 1];
+        final bulanAkhir = _bulanPendek[akhir.month - 1];
+
+        if (awal.year != akhir.year) {
+          return '${awal.day} $bulanAwal ${awal.year} – '
+              '${akhir.day} $bulanAkhir ${akhir.year}';
+        }
+        if (awal.month != akhir.month) {
+          return '${awal.day} $bulanAwal – ${akhir.day} $bulanAkhir ${akhir.year}';
+        }
+        return '${awal.day} – ${akhir.day} $bulanAkhir ${akhir.year}';
+    }
+  }
 }
