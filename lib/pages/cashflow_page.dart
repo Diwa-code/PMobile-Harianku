@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/cashflow/arus_kas_card.dart';
+import 'package:pmobile_harianku/component/cashflow/pengeluaran_kategori_card.dart';
 import 'package:pmobile_harianku/component/cashflow/periode_selector.dart';
 import 'package:pmobile_harianku/component/cashflow/ringkasan_arus_cards.dart';
 import 'package:pmobile_harianku/component/cashflow/tren_chart.dart';
@@ -74,6 +75,7 @@ class _CashflowPageState extends State<CashflowPage> {
 
     final pemasukan = CashflowService.totalPemasukan(data);
     final pengeluaran = CashflowService.totalPengeluaran(data);
+    final kategori = {for (final c in provider.categories) c.id: c};
 
     return Scaffold(
       appBar: const HariankuAppBar.simple(
@@ -121,6 +123,11 @@ class _CashflowPageState extends State<CashflowPage> {
                     _periode,
                     _acuan,
                   ),
+                ),
+                const SizedBox(height: 12),
+                PengeluaranKategoriCard(
+                  daftar: CashflowService.pengeluaranPerKategori(data),
+                  kategori: kategori,
                 ),
               ],
             ),
