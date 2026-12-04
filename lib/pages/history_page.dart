@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/component/history/daftar_transaksi.dart';
+import 'package:pmobile_harianku/component/history/detail_transaksi_sheet.dart';
 import 'package:pmobile_harianku/component/history/riwayat_filter_bar.dart';
 import 'package:pmobile_harianku/component/history/ringkasan_bulan_card.dart';
+import 'package:pmobile_harianku/models/category_model.dart';
+import 'package:pmobile_harianku/models/transaction_model.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 import 'package:pmobile_harianku/services/history_service.dart';
 
@@ -18,6 +21,32 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage> {
   FilterTipe _tipe = FilterTipe.semua;
   String _kataKunci = '';
+
+  Future<void> _bukaDetail(
+    TransactionModel transaksi,
+    Map<String, CategoryModel> kategori,
+  ) async {
+    final aksi = await tampilkanDetailTransaksi(
+      context,
+      transaksi: transaksi,
+      kategori: kategori[transaksi.categoryId],
+    );
+    if (!mounted || aksi != AksiDetail.hapus) return;
+
+    final provider = context.read<FinanceProvider>();
+    final berhasil = await provider.deleteTransaction(transaksi.id);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          berhasil
+              ? 'Transaksi dihapus'
+              : (provider.errorMessage ?? 'Gagal menghapus transaksi'),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +101,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       kelompok: k,
                       kategori: kategori,
                       sekarang: sekarang,
+                      onTapTransaksi: (t) => _bukaDetail(t, kategori),
                     ),
                     const SizedBox(height: 16),
                   ],
