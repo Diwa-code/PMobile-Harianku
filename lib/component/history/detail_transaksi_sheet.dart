@@ -4,8 +4,9 @@ import 'package:pmobile_harianku/models/transaction_model.dart';
 import 'package:pmobile_harianku/services/history_service.dart';
 import 'package:pmobile_harianku/utils/currency_formatter.dart';
 
-enum AksiDetail { hapus }
+enum AksiDetail { edit, hapus }
 
+const _primary = Color(0xFF253B80);
 const _hijau = Color(0xFF22A56B);
 const _merah = Color(0xFFE85864);
 const _teksGelap = Color(0xFF202432);
@@ -86,7 +87,7 @@ class DetailTransaksiSheet extends StatelessWidget {
     final pemasukan = transaksi.type == 'income';
     final warnaNominal = pemasukan ? _hijau : _merah;
     final tanda = pemasukan ? '+' : '-';
-    final warnaKategori = kategori?.color ?? const Color(0xFF253B80);
+    final warnaKategori = kategori?.color ?? _primary;
     final waktu = DateTime.tryParse(transaksi.date);
     final catatan = transaksi.note?.trim();
 
@@ -167,6 +168,22 @@ class DetailTransaksiSheet extends StatelessWidget {
               nilai: transaksi.source == 'ai' ? 'AI' : 'Manual',
             ),
             const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.pop(context, AksiDetail.edit),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit Transaksi'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

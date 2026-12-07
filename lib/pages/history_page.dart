@@ -4,6 +4,7 @@ import 'package:pmobile_harianku/component/auth/sign_out_action.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/component/history/daftar_transaksi.dart';
 import 'package:pmobile_harianku/component/history/detail_transaksi_sheet.dart';
+import 'package:pmobile_harianku/component/history/edit_transaksi_sheet.dart';
 import 'package:pmobile_harianku/component/history/riwayat_filter_bar.dart';
 import 'package:pmobile_harianku/component/history/ringkasan_bulan_card.dart';
 import 'package:pmobile_harianku/models/category_model.dart';
@@ -22,6 +23,13 @@ class _HistoryPageState extends State<HistoryPage> {
   FilterTipe _tipe = FilterTipe.semua;
   String _kataKunci = '';
 
+  void _beritahu(String pesan) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(pesan)),
+    );
+  }
+
   Future<void> _bukaDetail(
     TransactionModel transaksi,
     Map<String, CategoryModel> kategori,
@@ -31,20 +39,34 @@ class _HistoryPageState extends State<HistoryPage> {
       transaksi: transaksi,
       kategori: kategori[transaksi.categoryId],
     );
-    if (!mounted || aksi != AksiDetail.hapus) return;
+    if (!mounted || aksi == null) return;
 
     final provider = context.read<FinanceProvider>();
-    final berhasil = await provider.deleteTransaction(transaksi.id);
-    if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          berhasil
-              ? 'Transaksi dihapus'
-              : (provider.errorMessage ?? 'Gagal menghapus transaksi'),
-        ),
-      ),
+    if (aksi == AksiDetail.hapus) {
+      final berhasil = await provider.deleteTransaction(transaksi.id);
+      _beritahu(
+        berhasil
+            ? 'Transaksi dihapus'
+            : (provider.errorMessage ?? 'Gagal menghapus transaksi'),
+      );
+      return;
+    }
+
+    final hasil = await tampilkanEditTransaksi(
+      context,
+      transaksi: transaksi,
+      kategori: provider.categories
+          .where((c) => c.type == transaksi.type)
+          .toList(),
+    );
+    if (!mounted || hasil == null) return;
+
+    final berhasil = await provider.updateTransaction(hasil);
+    _beritahu(
+      berhasil
+          ? 'Transaksi diperbarui'
+          : (provider.errorMessage ?? 'Gagal memperbarui transaksi'),
     );
   }
 
