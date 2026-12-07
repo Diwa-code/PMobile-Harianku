@@ -234,4 +234,19 @@ class CashflowService {
         return '${awal.day} – ${akhir.day} $bulanAkhir ${akhir.year}';
     }
   }
+  static int hariBerjalan(
+    PeriodeCashflow periode,
+    DateTime acuan,
+    DateTime sekarang,
+  ) {
+    final (awal, akhir) = rentangPeriode(periode, acuan);
+    final a = DateTime.utc(awal.year, awal.month, awal.day);
+    final b = DateTime.utc(akhir.year, akhir.month, akhir.day);
+    final s = DateTime.utc(sekarang.year, sekarang.month, sekarang.day);
+
+    final total = b.difference(a).inDays;
+    if (s.isBefore(a)) return 0;
+    final berjalan = s.difference(a).inDays + 1;
+    return berjalan > total ? total : berjalan;
+  }
 }
