@@ -44,7 +44,7 @@ class RingkasanBulanCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.donut_large_rounded,
+                  Icons.pie_chart_outline_rounded,
                   size: 16,
                   color: _primary,
                 ),
