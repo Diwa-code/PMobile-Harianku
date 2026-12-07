@@ -5,10 +5,12 @@ import 'package:pmobile_harianku/component/cashflow/arus_kas_card.dart';
 import 'package:pmobile_harianku/component/cashflow/pengeluaran_kategori_card.dart';
 import 'package:pmobile_harianku/component/cashflow/periode_selector.dart';
 import 'package:pmobile_harianku/component/cashflow/ringkasan_arus_cards.dart';
+import 'package:pmobile_harianku/component/cashflow/tips_card.dart';
 import 'package:pmobile_harianku/component/cashflow/tren_chart.dart';
 import 'package:pmobile_harianku/component/header/header.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
 import 'package:pmobile_harianku/services/cashflow_service.dart';
+import 'package:pmobile_harianku/services/tips_service.dart';
 
 class CashflowPage extends StatefulWidget {
   const CashflowPage({super.key});
@@ -128,6 +130,18 @@ class _CashflowPageState extends State<CashflowPage> {
                 PengeluaranKategoriCard(
                   daftar: CashflowService.pengeluaranPerKategori(data),
                   kategori: kategori,
+                ),
+                const SizedBox(height: 12),
+                TipsCard(
+                  teks: TipsService.buat(
+                    pemasukan: pemasukan,
+                    pengeluaran: pengeluaran,
+                    hariBerjalan: CashflowService.hariBerjalan(
+                      _periode,
+                      _acuan,
+                      DateTime.now(),
+                    ),
+                  ),
                 ),
               ],
             ),
