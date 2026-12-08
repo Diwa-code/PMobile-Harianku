@@ -8,6 +8,31 @@ class SupabaseService {
 
   final SupabaseClient _client;
 
+  Future<String> getProfileName() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return 'Pengguna';
+
+    try {
+      final row = await _client
+          .from('profiles')
+          .select('full_name')
+          .eq('id', user.id)
+          .maybeSingle();
+      final dbName = (row?['full_name'] as String?)?.trim();
+      if (dbName != null && dbName.isNotEmpty) return dbName;
+    } catch (_) {
+      // Fallback ke metadata auth jika tabel profiles belum tersedia.
+    }
+
+    final metaName = (user.userMetadata?['full_name'] as String?)?.trim();
+    if (metaName != null && metaName.isNotEmpty) return metaName;
+
+    final email = user.email?.trim() ?? '';
+    if (email.contains('@')) return email.split('@').first;
+
+    return 'Pengguna';
+  }
+
   Future<List<TransactionModel>> getTransactions() async {
     final rows = await _client
         .from('transactions')
