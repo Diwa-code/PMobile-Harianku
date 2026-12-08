@@ -20,6 +20,7 @@ class FinanceProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+  String _userName = 'Pengguna';
 
   List<TransactionModel> _transactions = [];
   List<CategoryModel> _categories = [];
@@ -30,6 +31,7 @@ class FinanceProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String get userName => _userName;
   List<TransactionModel> get transactions => List.unmodifiable(_transactions);
   List<CategoryModel> get categories => List.unmodifiable(_categories);
   List<BudgetProgress> get budgetProgressList =>
@@ -62,6 +64,9 @@ class FinanceProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (_supabaseService != null) {
+        _userName = await _supabaseService.getProfileName();
+      }
       _categories = _supabaseService == null
           ? await _localDatabase.getCategories()
           : CategoryModel.defaults;
@@ -79,6 +84,9 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> fetchCategories() async {
     try {
+      if (_supabaseService != null) {
+        _userName = await _supabaseService.getProfileName();
+      }
       _categories = _supabaseService == null
           ? await _localDatabase.getCategories()
           : CategoryModel.defaults;

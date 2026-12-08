@@ -7,6 +7,7 @@ import 'package:pmobile_harianku/config/supabase_config.dart';
 import 'package:pmobile_harianku/pages/add_transaction_page.dart';
 import 'package:pmobile_harianku/pages/budget_page.dart';
 import 'package:pmobile_harianku/pages/cashflow_page.dart';
+import 'package:pmobile_harianku/pages/dashboard_page.dart';
 import 'package:pmobile_harianku/pages/history_page.dart';
 import 'package:pmobile_harianku/pages/supabase_setup_page.dart';
 import 'package:pmobile_harianku/providers/finance_provider.dart';
@@ -82,16 +83,35 @@ class _NavigationHost extends StatefulWidget {
 }
 
 class _NavigationHostState extends State<_NavigationHost> {
-  HariankuDestination _selectedDestination = HariankuDestination.riwayat;
+  HariankuDestination _selectedDestination = HariankuDestination.beranda;
+
+  void _openAddTransaction() {
+    final financeProvider = context.read<FinanceProvider>();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: financeProvider,
+          child: const AddTransactionPage(),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: switch (_selectedDestination) {
+        HariankuDestination.beranda => DashboardPage(
+          onNavigateTab: (destination) {
+            setState(() {
+              _selectedDestination = destination;
+            });
+          },
+          onAddTransaction: _openAddTransaction,
+        ),
         HariankuDestination.riwayat => const HistoryPage(),
         HariankuDestination.cashflow => const CashflowPage(),
         HariankuDestination.budget => const BudgetPage(),
-        HariankuDestination.beranda => const SizedBox.expand(),
       },
       bottomNavigationBar: HariankuBottomNavigationBar(
         selectedDestination: _selectedDestination,
@@ -100,19 +120,7 @@ class _NavigationHostState extends State<_NavigationHost> {
             _selectedDestination = destination;
           });
         },
-        onAddTransaction: () {
-          final financeProvider = context.read<FinanceProvider>();
-          Navigator.of(
-            context,
-          ).push(
-            MaterialPageRoute(
-              builder: (_) => ChangeNotifierProvider.value(
-                value: financeProvider,
-                child: const AddTransactionPage(),
-              ),
-            ),
-          );
-        },
+        onAddTransaction: _openAddTransaction,
       ),
     );
   }
