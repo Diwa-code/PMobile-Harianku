@@ -72,6 +72,8 @@ class BudgetPage extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
+        centerTitle: false,
+        titleSpacing: 20,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

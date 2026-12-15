@@ -110,6 +110,44 @@ class FinanceProvider extends ChangeNotifier {
     }
   }
 
+  Future<List<BudgetModel>> getBudgetsForPeriod(int month, int year) async {
+    if (month == _selectedMonth && year == _selectedYear) {
+      return _budgetProgressList.map((item) => item.budget).toList();
+    }
+    return _supabaseService == null
+        ? _localDatabase.getBudgetsByPeriod(month, year)
+        : _supabaseService.getBudgetsByPeriod(month, year);
+  }
+
+  Future<String?> validateTransactionBudget({
+    required String type,
+    required String categoryId,
+    required DateTime date,
+  }) async {
+    final budgets = await getBudgetsForPeriod(date.month, date.year);
+    if (type == 'expense') {
+      final hasCategoryBudget = budgets.any(
+        (b) => b.categoryId == categoryId && b.limitAmount > 0,
+      );
+      if (!hasCategoryBudget) {
+        return 'Budget untuk kategori ini pada periode tersebut belum diatur. '
+            'Silakan isi budget kategori terlebih dahulu.';
+      }
+      return null;
+    }
+
+    if (type == 'income') {
+      final hasAnyBudget = budgets.any((b) => b.limitAmount > 0);
+      if (!hasAnyBudget) {
+        return 'Budget bulan ini belum diatur. Silakan isi minimal satu '
+            'budget kategori terlebih dahulu sebelum mencatat pemasukan.';
+      }
+      return null;
+    }
+
+    return null;
+  }
+
   Future<bool> addTransaction({
     required String title,
     required double amount,
@@ -121,6 +159,17 @@ class FinanceProvider extends ChangeNotifier {
   }) async {
     _errorMessage = null;
     try {
+      final validationError = await validateTransactionBudget(
+        type: type,
+        categoryId: categoryId,
+        date: date,
+      );
+      if (validationError != null) {
+        _errorMessage = validationError;
+        notifyListeners();
+        return false;
+      }
+
       final now = DateTime.now();
       final id = 'trx_${now.microsecondsSinceEpoch}';
       final transaction = TransactionModel(

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../models/budget_model.dart';
 import '../models/category_model.dart';
 import '../providers/finance_provider.dart';
 import '../utils/currency_formatter.dart';
+import 'budget_page.dart';
 
 class AddTransactionPage extends StatefulWidget {
   const AddTransactionPage({super.key});
@@ -27,6 +29,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
   bool _hasInitializedCategory = false;
+  bool _loadingBudgets = false;
+  List<BudgetModel> _periodBudgets = [];
 
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
@@ -52,6 +56,117 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       _selectedCategoryId = categories.first.id;
       _hasInitializedCategory = true;
     }
+    _loadBudgetsForSelectedDate();
+  }
+
+  Future<void> _loadBudgetsForSelectedDate() async {
+    setState(() => _loadingBudgets = true);
+    final provider = context.read<FinanceProvider>();
+    final budgets = await provider.getBudgetsForPeriod(
+      _selectedDate.month,
+      _selectedDate.year,
+    );
+    if (!mounted) return;
+    setState(() {
+      _periodBudgets = budgets;
+      _loadingBudgets = false;
+      // Pilih otomatis kategori pertama yang sudah ada budgetnya jika tersedia.
+      if (_selectedType == 'expense' &&
+          _selectedCategoryId != null &&
+          !_hasCategoryBudget(_selectedCategoryId!)) {
+        final expenseCategories = provider.getCategoriesByType('expense');
+        for (final category in expenseCategories) {
+          if (_hasCategoryBudget(category.id)) {
+            _selectedCategoryId = category.id;
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  bool get _hasAnyPeriodBudget =>
+      _periodBudgets.any((b) => b.limitAmount > 0);
+
+  bool _hasCategoryBudget(String categoryId) =>
+      _periodBudgets.any((b) => b.categoryId == categoryId && b.limitAmount > 0);
+
+  bool get _isBudgetRequirementMet {
+    if (_selectedType == 'income') return _hasAnyPeriodBudget;
+    return _selectedCategoryId != null &&
+        _hasCategoryBudget(_selectedCategoryId!);
+  }
+
+  String _budgetRequirementMessage(List<CategoryModel> categories) {
+    if (_selectedType == 'income') {
+      return 'Budget bulan ${DateFormat('MMMM yyyy').format(_selectedDate)} '
+          'belum diatur. Silakan isi minimal satu budget kategori terlebih '
+          'dahulu sebelum mencatat pemasukan.';
+    }
+    final selectedName = categories
+        .where((c) => c.id == _selectedCategoryId)
+        .map((c) => c.name)
+        .firstOrNull;
+    final kategoriText =
+        selectedName != null ? 'kategori "$selectedName"' : 'kategori ini';
+    return 'Budget untuk $kategoriText pada '
+        '${DateFormat('MMMM yyyy').format(_selectedDate)} belum diatur. '
+        'Silakan isi budget kategori tersebut terlebih dahulu.';
+  }
+
+  Future<void> _openBudgetPage() async {
+    final provider = context.read<FinanceProvider>();
+    await provider.setBudgetPeriod(_selectedDate.month, _selectedDate.year);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const BudgetPage(),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _loadBudgetsForSelectedDate();
+  }
+
+  Future<void> _showBudgetRequiredDialog(List<CategoryModel> categories) async {
+    final message = _budgetRequirementMessage(categories);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: _expenseColor),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Budget Belum Diatur',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Nanti'),
+            ),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _openBudgetPage();
+              },
+              style: FilledButton.styleFrom(backgroundColor: _primaryColor),
+              icon: const Icon(Icons.account_balance_wallet_rounded, size: 18),
+              label: const Text('Isi Budget Dulu'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   double get _parsedAmount =>
@@ -65,9 +180,18 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     final categories = context
         .read<FinanceProvider>()
         .getCategoriesByType(newType);
+    String? nextSelected = categories.isEmpty ? null : categories.first.id;
+    if (newType == 'expense') {
+      for (final category in categories) {
+        if (_hasCategoryBudget(category.id)) {
+          nextSelected = category.id;
+          break;
+        }
+      }
+    }
     setState(() {
       _selectedType = newType;
-      _selectedCategoryId = categories.isEmpty ? null : categories.first.id;
+      _selectedCategoryId = nextSelected;
     });
   }
 
@@ -94,6 +218,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       setState(() {
         _selectedDate = picked;
       });
+      await _loadBudgetsForSelectedDate();
     }
   }
 
@@ -109,12 +234,18 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   Future<void> _saveTransaction() async {
     if (!_isFormValid) return;
 
+    final provider = context.read<FinanceProvider>();
+    final categories = provider.getCategoriesByType(_selectedType);
+
+    if (!_isBudgetRequirementMet) {
+      await _showBudgetRequiredDialog(categories);
+      return;
+    }
+
     setState(() {
       _isSaving = true;
     });
 
-    final provider = context.read<FinanceProvider>();
-    final categories = provider.getCategoriesByType(_selectedType);
     final selectedCategory = categories.firstWhere(
       (c) => c.id == _selectedCategoryId,
       orElse: () => categories.first,
@@ -560,6 +691,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           ],
         ),
         const SizedBox(height: 12),
+        if (!_loadingBudgets && !_isBudgetRequirementMet) ...[
+          _buildBudgetWarningCard(categories),
+          const SizedBox(height: 12),
+        ],
         if (categories.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
@@ -584,6 +719,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             itemBuilder: (context, index) {
               final category = categories[index];
               final isSelected = category.id == _selectedCategoryId;
+              final needsBudgetWarning =
+                  _selectedType == 'expense' &&
+                  !_loadingBudgets &&
+                  !_hasCategoryBudget(category.id);
               return InkWell(
                 borderRadius: BorderRadius.circular(16),
                 onTap: () {
@@ -604,34 +743,56 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       color: isSelected ? _primaryColor : _borderColor,
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Stack(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Colors.white.withValues(alpha: 0.16)
-                              : _surfaceSoft,
-                          borderRadius: BorderRadius.circular(10),
+                      if (needsBudgetWarning)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: Icon(
+                            Icons.lock_outline_rounded,
+                            size: 13,
+                            color: isSelected
+                                ? Colors.amber.shade200
+                                : const Color(0xFFD97706),
+                          ),
                         ),
-                        child: Icon(
-                          category.iconData,
-                          color: isSelected ? Colors.white : category.color,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        category.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : _neutralPrimary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                      Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white.withValues(alpha: 0.16)
+                                    : _surfaceSoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                category.iconData,
+                                color: isSelected
+                                    ? Colors.white
+                                    : category.color,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              category.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : _neutralPrimary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -641,6 +802,65 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             },
           ),
       ],
+    );
+  }
+
+  Widget _buildBudgetWarningCard(List<CategoryModel> categories) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: Color(0xFFD97706),
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _budgetRequirementMessage(categories),
+                  style: const TextStyle(
+                    color: Color(0xFF92400E),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: _openBudgetPage,
+              style: FilledButton.styleFrom(
+                backgroundColor: _primaryColor,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.account_balance_wallet_rounded, size: 16),
+              label: const Text(
+                'Isi Budget Dulu',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
